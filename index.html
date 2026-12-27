@@ -28,6 +28,7 @@ const $ = id => document.getElementById(id);
 const params = new URLSearchParams(location.hash.slice(1));
 const tel = (params.get('t') || '').replace(/[^\d+]/g, '');
 $('adr').value = params.get('a') || '';
+const nom = (params.get('n') || '').trim();
 
 async function json(url) {
   const r = await fetch(url);
@@ -64,7 +65,7 @@ async function calculer() {
     if (!Number.isFinite(min)) throw new Error('Itinéraire introuvable');
     const heure = new Date(Date.now() + min * 60000).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' });
     $('etat').textContent = 'Vers : ' + f.properties.label + ' — environ ' + min + ' min (' + Math.round(route.distance) + ' km), hors trafic.';
-    $('msg').value = "Bonjour,\nJe suis en route.\nJ'arriverai vers " + heure + ".\n\nJean-François Morette\nMovatis Piscine";
+    $('msg').value = "Bonjour" + (nom ? ' ' + nom : '') + ",\nJe suis en route.\nJ'arriverai vers " + heure + ".\n\nJean-François Morette\nMovatis Piscine";
     lien();
     $('waze').href = 'https://waze.com/ul?ll=' + lat + '%2C' + lon + '&navigate=yes';
     $('res').hidden = false;
