@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Mon heure d'arrivée</title>
+<style>
+body{font-family:system-ui,sans-serif;max-width:460px;margin:0 auto;padding:20px;color:#12263a}
+h1{font-size:1.3rem}
+input,textarea{width:100%;box-sizing:border-box;font:inherit;padding:10px;margin:6px 0 12px;border:1px solid #bbc;border-radius:8px}
+button,a.btn{display:block;width:100%;box-sizing:border-box;padding:14px;margin-top:8px;border:0;border-radius:10px;background:#0a5c99;color:#fff;font:inherit;font-weight:600;text-align:center;text-decoration:none}
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<h1>Mon heure d'arrivée</h1>
+<label>Adresse de destination<input id="adr" autocomplete="street-address" placeholder="N°, rue, code postal, ville"></label>
+<button id="go">Calculer</button>
+<p id="etat" role="status"></p>
+<div id="res" hidden>
+  <label>Message (modifiable)<textarea id="msg" rows="4"></textarea></label>
+  <a class="btn" id="sms" href="#">1. Ouvrir Messages</a>
+  <a class="btn" id="waze" href="#">2. Lancer Waze</a>
+</div>
+<script>
+const $ = id => document.getElementById(id);
+const params = new URLSearchParams(location.hash.slice(1));
+const tel = (params.get('t') || '').replace(/[^\d+]/g, '');
+$('adr').value = params.get('a') || '';
+
+async function json(url) {
+  const r = await fetch(url);
+  if (!r.ok) throw new Error('Service indisponible (' + r.status + ')');
+  return r.json();
+}
+function position() {
+  return new Promise((ok, ko) => {
+    if (!navigator.geolocation) return ko(new Error('Géolocalisation non disponible'));
+    navigator.geolocation.getCurrentPosition(ok, () => ko(new Error('Position refusée ou introuvable')),
+      { enableHighAccuracy: true, timeout: 15000, maximumAge: 30000 });
+  });
+}
+function lien() {
+  $('sms').href = 'sms:' + tel + '?&body=' + encodeURIComponent($('msg').value);
+}
+async function calculer() {
+  const adresse = $('adr').value.trim();
+  $('res').hidden = true;
+  if (!adresse) { $('etat').textContent = 'Saisissez une adresse.'; return; }
+  $('go').disabled = true;
+  $('etat').textContent = 'Localisation et calcul en cours…';
+  try {
+    const [pos, geo] = await Promise.all([
+      position(),
+      json('https://data.geopf.fr/geocodage/search?limit=1&q=' + encodeURIComponent(adresse))
+    ]);
+    const f = geo.features && geo.features[0];
+    if (!f) throw new Error('Adresse introuvable');
+    const [lon, lat] = f.geometry.coordinates;
+    const route = await json('https://data.geopf.fr/navigation/itineraire?resource=bdtopo-osrm&profile=car&optimization=fastest&timeUnit=minute&distanceUnit=kilometer&getSteps=false'
+      + '&start=' + pos.coords.longitude + ',' + pos.coords.latitude + '&end=' + lon + ',' + lat);
+    const min = Math.ceil(route.duration);
+    if (!Number.isFinite(min)) throw new Error('Itinéraire introuvable');
+    const heure = new Date(Date.now() + min * 60000).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' });
+    $('etat').textContent = 'Vers : ' + f.properties.label + ' — environ ' + min + ' min (' + Math.round(route.distance) + ' km), hors trafic.';
+    $('msg').value = "Bonjour, je suis en route. J'arriverai vers " + heure + '.';
+    lien();
+    $('waze').href = 'https://waze.com/ul?ll=' + lat + '%2C' + lon + '&navigate=yes';
+    $('res').hidden = false;
+  } catch (e) {
+    $('etat').textContent = e.message + '. Réessayez.';
+  } finally {
+    $('go').disabled = false;
+  }
+}
+$('go').addEventListener('click', calculer);
+$('msg').addEventListener('input', lien);
+if ($('adr').value) calculer();
+</script>
+</body>
+</html>
