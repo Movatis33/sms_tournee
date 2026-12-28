@@ -19,7 +19,7 @@ button,a.btn{display:block;width:100%;box-sizing:border-box;padding:14px;margin-
 <button id="go">Calculer</button>
 <p id="etat" role="status"></p>
 <div id="res" hidden>
-  <label>Message (modifiable)<textarea id="msg" rows="8"></textarea></label>
+  <label>Message (modifiable)<textarea id="msg" rows="11"></textarea></label>
   <a class="btn" id="sms" href="#">1. Ouvrir Messages</a>
   <a class="btn" id="waze" href="#">2. Lancer Waze</a>
 </div>
@@ -64,7 +64,7 @@ async function calculer() {
     if (!Number.isFinite(min)) throw new Error('Itinéraire introuvable');
     const heure = new Date(Date.now() + min * 60000).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' });
     $('etat').textContent = 'Vers : ' + f.properties.label + ' — environ ' + min + ' min (' + Math.round(route.distance) + ' km), hors trafic.';
-    $('msg').value = "Bonjour,\nJe suis en route.\nJ'arriverai vers " + heure + ".\n\nJean-François Morette\nMovatis Piscine";
+    $('msg').value = "Bonjour,\nJe suis en route pour l'entretien de votre piscine.\nJe devrais arriver chez vous vers " + heure + ".\nÀ tout à l'heure.\n\nCordialement,\nJean-François Morette\nMovatis Piscine";
     lien();
     $('waze').href = 'https://waze.com/ul?ll=' + lat + '%2C' + lon + '&navigate=yes';
     $('res').hidden = false;
